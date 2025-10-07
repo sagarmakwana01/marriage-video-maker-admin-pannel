@@ -1,0 +1,177 @@
+<section class="content mt-3 ">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="d-flex justify-content-between align-items-center" style="padding: .75rem 1.25rem;
+    margin-bottom: 0;
+    background-color: rgba(0, 0, 0, .03);
+    border-bottom: 1px solid rgba(0, 0, 0, .125);
+">
+                        <h3>Wishes Quotes Table</h3>
+                        <button id="delete-selected" class="btn btn-danger">Delete Selected</button>
+                    </div>
+
+                    <!-- /.card-header -->
+                    <div class="card-body">
+                        <div class="table-responsive">
+                      <table id="example" class="display nowrap" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Category</th>
+                                        <th>Quotes</th>
+                                        <th>Action</th>
+                                        <th class="no-sort"> <input type="checkbox" id="select-all"
+                                                style="width: 20px; height: 20px;"></th> <!-- Master checkbox -->
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% wishesQuotes.forEach((wishes,i)=> { %>
+                                        <tr data-row-id="<%= wishes.id %>">
+
+                                            <td>
+                                                <%= i + 1 %>
+                                            </td>
+
+                                            <td>
+                                                <%= wishes.category %>
+                                            </td>
+                                            <td>
+                                                <%= wishes.message %>
+                                            </td>
+
+                                      
+                                            <td>
+                                                <i class='fas fa-trash-alt delete-quotes-btn'
+                                                    style="color:red; cursor:pointer;" data-quotes-id="<%= wishes.id %>"></i>
+                                            </td>
+                                            <td><input type="checkbox" class="select-quotes"
+                                                    style="width: 20px; height: 20px;" value="<%= wishes.id %>"></td>
+                                        </tr>
+                                        <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        let deleteQuotesId = null; // Store the quotes ID to delete
+        let deleteRow = null; // Store the row to remove
+
+        // Event delegation for dynamically added elements
+        $(document).on('click', '.delete-quotes-btn', function () {
+            deleteQuotesId = $(this).data('quotes-id'); // Get frame ID
+            deleteRow = $(this).closest('tr'); // Get row reference
+
+            // Update modal content dynamically
+            $('#quotesLabel').text('Confirm Deletion');
+            $('.modal-body').text('Are you sure you want to delete this Quotes ?');
+            $('#confirmDeleteQuotes').text('Yes, Delete').removeClass('btn-secondary').addClass('btn-danger');
+
+            // Show modal
+            $('#quotesDeleteModal').modal('show');
+        });
+
+        // Handle delete confirmation
+        $('#confirmDeleteQuotes').off('click').on('click', function () {
+            if (deleteQuotesId) {
+                $.ajax({
+                    url: `/delete-wishes-quotes/${deleteQuotesId}`,
+                    type: 'DELETE',
+                    success: function (response) {
+                        if (response.success) {
+                            deleteRow.remove(); // Remove row from table
+                            $('#quotesDeleteModal').modal('hide'); // Close modal
+                            window.location.reload(); // Refresh page
+                        } else {
+                            console.error('Error:', response.message);
+                        }
+                    },
+                    error: function () {
+                        console.error('Failed to delete Gif.');
+                    }
+                });
+            }
+        });
+    });
+
+
+
+</script>
+<script>
+    $(document).ready(function () {
+        let selectedIds = [];
+
+        // Select/Deselect all checkboxes
+        $('#select-all').on('change', function () {
+            $('.select-quotes').prop('checked', this.checked);
+        });
+
+        // When Delete Selected button is clicked
+        $('#delete-selected').on('click', function () {
+            selectedIds = $('.select-quotes:checked').map(function () {
+                return parseInt($(this).val());
+            }).get();
+
+            if (selectedIds.length === 0) {
+                // If none selected, show info modal
+                $('#wishQuotesModalLabel').text('No Selection');
+                $('.modal-body').text('Please select at least one Quotes to delete.');
+                $('#confirmWishQuotesDelete').hide(); // hide delete button
+            } else {
+                // Show confirmation modal
+                $('#wishQuotesModalLabel').text('Confirm Deletion');
+                $('.modal-body').text('Are you sure you want to delete selected Quotes?');
+                $('#confirmWishQuotesDelete').text('Yes, Delete').removeClass('btn-secondary').addClass('btn-danger').show();
+            }
+
+            // Show modal in both cases
+            $('#wishQuotesModal').modal('show');
+        });
+
+        // Confirm bulk delete
+        $('#confirmWishQuotesDelete').off('click').on('click', function () {
+            if (selectedIds.length === 0) return;
+
+            $.ajax({
+                url: '/delete-multiple-quotes',
+                type: 'DELETE',
+                contentType: 'application/json',
+                data: JSON.stringify({ ids: selectedIds }),
+                success: function (response) {
+                    if (response.success) {
+                        // selectedIds.forEach(id => {
+                        //     $(`tr[data-row-id="${id}"]`).remove();
+                        // });
+
+                        $('#wishQuotesModal').modal('hide'); // Close modal
+                        location.reload()
+                        // Optionally reset checkbox
+                        $('#select-all').prop('checked', false);
+                    } else {
+                        $('#wishQuotesModalLabel').text('Error');
+                        $('.modal-body').text('Deletion failed: ' + response.message);
+                        $('#confirmWishQuotesDelete').hide();
+                    }
+                },
+                error: function () {
+                    $('#wishQuotesModalLabel').text('Error');
+                    $('.modal-body').text('An error occurred while deleting frames.');
+                    $('#confirmWishQuotesDelete').hide();
+                }
+            });
+        });
+
+        // Reset modal buttons on close
+        $('#wishQuotesModal').on('hidden.bs.modal', function () {
+            $('#confirmWishQuotesDelete').show().removeClass('btn-danger').addClass('btn-secondary').text('Yes');
+        });
+    });
+</script>

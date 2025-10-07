@@ -1,0 +1,173 @@
+<section class="content mt-3 ">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="d-flex justify-content-between align-items-center" style="padding: .75rem 1.25rem;
+    margin-bottom: 0;
+    background-color: rgba(0, 0, 0, .03);
+    border-bottom: 1px solid rgba(0, 0, 0, .125);
+">
+                        <h3>Wedding Sticker Table</h3>
+                        <button id="delete-selected" class="btn btn-danger">Delete Selected</button>
+                    </div>
+
+                    <!-- /.card-header -->
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table id="example" class="display nowrap" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Sticker Image</th>
+                                        <th>Action</th>
+                                        <th class="no-sort"> <input type="checkbox" id="select-all"
+                                                style="width: 20px; height: 20px;"></th> <!-- Master checkbox -->
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% stickers.forEach((sticker,index)=> { %>
+                                        <tr data-row-id="<%= sticker.id %>">
+
+                                            <td>
+                                                <%= index + 1 %>
+                                            </td>
+                                            <td>
+                                                <img src="/wedding-stickers/<%= sticker.weddingStickerImage
+                                                 %>" alt="sticker Image" width="100">
+                                            </td>
+                                            <td>
+                                                <i class='fas fa-trash-alt delete-sticker-btn'
+                                                    style="color:red; cursor:pointer;"
+                                                    data-sticker-id="<%= sticker.id %>"></i>
+                                            </td>
+                                            <td><input type="checkbox" class="select-sticker"
+                                                    style="width: 20px; height: 20px;" value="<%= sticker.id %>"></td>
+                                        </tr>
+                                        <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        let deleteStickerId = null; // Store the frame ID to delete
+        let deleteRow = null; // Store the row to remove
+
+        // Event delegation for dynamically added elements
+        $(document).on('click', '.delete-sticker-btn', function () {
+            deleteStickerId = $(this).data('sticker-id'); // Get frame ID
+            deleteRow = $(this).closest('tr'); // Get row reference
+
+            // Update modal content dynamically
+            $('#stickerLabel').text('Confirm Deletion');
+            $('.modal-body').text('Are you sure you want to delete this Sticker ?');
+            $('#confirmDeleteSticker').text('Yes, Delete').removeClass('btn-secondary').addClass('btn-danger');
+
+            // Show modal
+            $('#stickerDeleteModal').modal('show');
+        });
+
+        // Handle delete confirmation
+        $('#confirmDeleteSticker').off('click').on('click', function () {
+            if (deleteStickerId) {
+                $.ajax({
+                    url: `/delete_sticker/${deleteStickerId}`,
+                    type: 'DELETE',
+                    success: function (response) {
+                        if (response.success) {
+                            deleteRow.remove(); // Remove row from table
+                            $('#stickerDeleteModal').modal('hide'); // Close modal
+                            window.location.reload(); // Refresh page
+                        } else {
+                            console.error('Error:', response.message);
+                        }
+                    },
+                    error: function () {
+                        console.error('Failed to delete background.');
+                    }
+                });
+            }
+        });
+    });
+
+
+</script>
+<script>
+    $(document).ready(function () {
+        let selectedIds = [];
+
+        // Select/Deselect all checkboxes
+        $('#select-all').on('change', function () {
+            $('.select-sticker').prop('checked', this.checked);
+        });
+
+        // When Delete Selected button is clicked
+        $('#delete-selected').on('click', function () {
+            selectedIds = $('.select-sticker:checked').map(function () {
+                return parseInt($(this).val());
+            }).get();
+
+            if (selectedIds.length === 0) {
+                // If none selected, show info modal
+                $('#stickerModalLabel').text('No Selection');
+                $('.modal-body').text('Please select at least one sticker to delete.');
+                $('#confirmStickerDelete').hide(); // hide delete button
+            } else {
+                // Show confirmation modal
+                $('#stickerModalLabel').text('Confirm Deletion');
+                $('.modal-body').text('Are you sure you want to delete selected stickers?');
+                $('#confirmStickerDelete').text('Yes, Delete').removeClass('btn-secondary').addClass('btn-danger').show();
+            }
+
+            // Show modal in both cases
+            $('#stickerModal').modal('show');
+        });
+
+        // Confirm bulk delete
+        $('#confirmStickerDelete').off('click').on('click', function () {
+            if (selectedIds.length === 0) return;
+
+            $.ajax({
+                url: '/delete-multiple-sticker',
+                type: 'DELETE',
+                contentType: 'application/json',
+                data: JSON.stringify({ ids: selectedIds }),
+                success: function (response) {
+                    if (response.success) {
+                        // selectedIds.forEach(id => {
+                        //     $(`tr[data-row-id="${id}"]`).remove();
+                        // });
+
+                        $('#stickerModal').modal('hide'); // Close modal
+                        location.reload()
+                        // Optionally reset checkbox
+                        $('#select-all').prop('checked', false);
+                    } else {
+                        $('#stickerModalLabel').text('Error');
+                        $('.modal-body').text('Deletion failed: ' + response.message);
+                        $('#confirmStickerDelete').hide();
+                    }
+                },
+                error: function () {
+                    $('#stickerModalLabel').text('Error');
+                    $('.modal-body').text('An error occurred while deleting frames.');
+                    $('#confirmStickerDelete').hide();
+                }
+            });
+        });
+
+        // Reset modal buttons on close
+        $('#stickerModal').on('hidden.bs.modal', function () {
+            $('#confirmStickerDelete').show().removeClass('btn-danger').addClass('btn-secondary').text('Yes');
+        });
+    });
+</script>

@@ -1,0 +1,99 @@
+<section class="content">
+    <div class="container-fluid">
+        <div col-md-6>
+            <div class="card card-primary">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Wedding Wishes Quotes</h3>
+           
+                </div>
+                <div class="mt-0">
+                    <!-- <% if (message) { %>
+                        <div class="alert <%= message.type === 'success' ? 'alert-success' : 'alert-danger' %> alert-dismissible">
+                            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                            <%= message.message %>
+                        </div>
+                    <% } %> -->
+                </div>
+                <!-- /.card-header -->
+                <!-- form start -->
+                
+                <form enctype="multipart/form-data" id="form-upload">
+                    <div class="card-body">
+                          <div class="form-group">
+                            <label for="category">Category</label>
+                            <select id="category" name="category" class="form-control" autocomplete="off">
+                                multiple
+                                <option value="Aunty">Aunty</option>
+                                <option value="Boss">Boss</option>
+                                <option value="Brother">Brother</option>
+                                <option value="Cousin">Cousin</option>
+                                <option value="Co Workers">Co Workers</option>
+                                <option value="Daughter">Daughter</option>
+                                <option value="Daughter in Law">Daughter in Law</option>
+                                <option value="Friend">Friend</option>
+                                <option value="From Parents">From Parents</option>
+                                <option value="Funny">Funny</option>
+                                <option value="Husband">Husband</option>
+                                <option value="Nephew">Nephew</option>
+                                <option value="Sister">Sister</option>
+                                <option value="Son">Son</option>
+                                <option value="Son in Law">Son in Law</option>
+                                <option value="Teacher">Teacher</option>
+                                <option value="Uncle">Uncle</option>
+                                <option value="Wife">Wife</option>
+                           
+                            </select>
+                        </div>
+                    
+                       <%= console.log(message) %>
+                      
+                       <div class="form-group">
+                            <label for="message" class="form-label">Wishes Mesage</label>
+                            
+                            <textarea id="message" class="form-control" name="message" type="text"></textarea>
+                        </div>
+                        <!-- /.card-body -->
+
+                        <div class="card-footer mt-3">
+                            <button type="submit" class="btn btn-primary">Submit</button>
+                        </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- /.container-fluid -->
+</section>
+<script>
+ document.getElementById('form-upload').addEventListener('submit', function (event) {
+  event.preventDefault();
+
+  const formData = new FormData(this);
+  fetch('/wishes-quotes', {
+    method: 'POST',
+    body: formData
+  })
+  .then(response => response.json())
+  .then(data => {
+    const messageContainer = document.querySelector('.mt-0');
+    if (messageContainer) {
+      const alertType = data.success ? 'success' : 'danger';
+      messageContainer.innerHTML = `
+        <div class="alert alert-${alertType} alert-dismissible fade show" role="alert">
+          ${data.message}
+        </div>
+      `;
+      setTimeout(() => {
+        messageContainer.innerHTML = '';
+      }, 3000);
+    }
+    if (data.success) {
+      document.getElementById('form-upload').reset();
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('An error occurred. Please try again.');
+  });
+});
+
+</script>

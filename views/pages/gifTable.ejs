@@ -1,0 +1,199 @@
+<section class="content mt-3 ">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="d-flex justify-content-between align-items-center"
+                     style="padding: .75rem 1.25rem;
+                                margin-bottom: 0;
+                                background-color: rgba(0, 0, 0, .03);
+                                border-bottom: 1px solid rgba(0, 0, 0, .125);">
+                                <h3>Wedding GIF Table</h3>
+                        <button id="delete-selected" class="btn btn-danger">Delete Selected</button>
+                    </div>
+
+                    <!-- /.card-header -->
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table id="example" class="display nowrap" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Gif Image</th>
+                                        <th>Action</th>
+                                        <th class="no-sort"> <input type="checkbox" id="select-all"
+                                                style="width: 20px; height: 20px;">
+                                        </th> <!-- Master checkbox -->
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% gif.forEach((g,index)=> { %>
+                                        <tr data-row-id="<%= g.id %>">
+
+                                            <td>
+                                                <%= index + 1 %>
+                                            </td>
+                                              <td>
+                                            <img src="/wedding-gif/<%= g.weddingGif %>"
+                                                 alt="Gif Image" width="100"
+                                                 style="cursor: zoom-in;">
+                                        </td>
+                                            <td>
+                                                <i class='fas fa-trash-alt delete-gif-btn'
+                                                    style="color:red; cursor:pointer;" data-gif-id="<%= g.id %>"></i>
+                                            </td>
+                                            <td><input type="checkbox" class="select-gif"
+                                                    style="width: 20px; height: 20px;" value="<%= g.id %>"></td>
+                                        </tr>
+                                        <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+
+  // === Hover Preview ===
+    $("body").append('<div class="preview-floating"><img src="" alt="preview"></div>');
+    let preview = $(".preview-floating");
+
+    $(document).on("mouseenter", "td img", function () {
+        let src = $(this).attr("src");
+        preview.find("img").attr("src", src);
+        preview.show();
+    });
+
+    $(document).on("mousemove", "td img", function (e) {
+        preview.css({
+            top: e.pageY + 15 + "px",
+            left: e.pageX + 15 + "px"
+        });
+    });
+
+    $(document).on("mouseleave", "td img", function () {
+        preview.hide();
+    });
+
+
+    $(document).ready(function () {
+        let deleteGifId = null; // Store the frame ID to delete
+        let deleteRow = null; // Store the row to remove
+
+        // Event delegation for dynamically added elements
+        $(document).on('click', '.delete-gif-btn', function () {
+            deleteGifId = $(this).data('gif-id'); // Get frame ID
+            deleteRow = $(this).closest('tr'); // Get row reference
+
+            // Update modal content dynamically
+            $('#gifLabel').text('Confirm Deletion');
+        
+             $('.modal-body').text('Are you sure you want to delete this Gif ?');
+            $('#confirmDeleteGif').text('Yes, Delete').removeClass('btn-secondary').addClass('btn-danger');
+
+            // Show modal
+            $('#gifDeleteModal').modal('show');
+        });
+
+        // Handle delete confirmation
+        $('#confirmDeleteGif').off('click').on('click', function () {
+            if (deleteGifId) {
+                $.ajax({
+                    url: `/delete-gif/${deleteGifId}`,
+                    type: 'DELETE',
+                    success: function (response) {
+                        if (response.success) {
+                            deleteRow.remove(); // Remove row from table
+                            $('#gifDeleteModal').modal('hide'); // Close modal
+                            window.location.reload(); // Refresh page
+                        } else {
+                            console.error('Error:', response.message);
+                        }
+                    },
+                    error: function () {
+                        console.error('Failed to delete Gif.');
+                    }
+                });
+            }
+        });
+    });
+
+ 
+
+</script>
+<script>
+    $(document).ready(function () {
+        let selectedIds = [];
+
+        // Select/Deselect all checkboxes
+        $('#select-all').on('change', function () {
+            $('.select-gif').prop('checked', this.checked);
+        });
+
+        // When Delete Selected button is clicked
+        $('#delete-selected').on('click', function () {
+            selectedIds = $('.select-gif:checked').map(function () {
+                return parseInt($(this).val());
+            }).get();
+
+            if (selectedIds.length === 0) {
+                // If none selected, show info modal
+                $('#gifModalLabel').text('No Selection');
+                $('.modal-body').text('Please select at least one gif to delete.');
+                $('#confirmGifDelete').hide(); // hide delete button
+            } else {
+                // Show confirmation modal
+                $('#gifModalLabel').text('Confirm Deletion');
+                $('.modal-body').text('Are you sure you want to delete selected Gifs?');
+                $('#confirmGifDelete').text('Yes, Delete').removeClass('btn-secondary').addClass('btn-danger').show();
+            }
+
+            // Show modal in both cases
+            $('#gifModal').modal('show');
+        });
+
+        // Confirm bulk delete
+        $('#confirmGifDelete').off('click').on('click', function () {
+            if (selectedIds.length === 0) return;
+
+            $.ajax({
+                url: '/delete-multiple-gif',
+                type: 'DELETE',
+                contentType: 'application/json',
+                data: JSON.stringify({ ids: selectedIds }),
+                success: function (response) {
+                    if (response.success) {
+                        // selectedIds.forEach(id => {
+                        //     $(`tr[data-row-id="${id}"]`).remove();
+                        // });
+
+                        $('#gifModal').modal('hide'); // Close modal
+                        location.reload()
+                        // Optionally reset checkbox
+                        $('#select-all').prop('checked', false);
+                    } else {
+                        $('#gifModalLabel').text('Error');
+                        $('.modal-body').text('Deletion failed: ' + response.message);
+                        $('#confirmGifDelete').hide();
+                    }
+                },
+                error: function () {
+                    $('#gifModalLabel').text('Error');
+                    $('.modal-body').text('An error occurred while deleting frames.');
+                    $('#confirmGifDelete').hide();
+                }
+            });
+        });
+
+        // Reset modal buttons on close
+        $('#gifModal').on('hidden.bs.modal', function () {
+            $('#confirmGifDelete').show().removeClass('btn-danger').addClass('btn-secondary').text('Yes');
+        });
+    });
+</script>

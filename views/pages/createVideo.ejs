@@ -1,0 +1,22 @@
+<form enctype="multipart/form-data" id="form-upload" action="/wedding-video" method="POST">
+  <div class="card-body">
+    <div class="form-group">
+      <label>Select Video Images</label>
+      <input id="multiplefileupload" name="videoImage" type="file" accept=".jpg,.gif,.png,.svg" multiple autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label for="effect">Select Effect</label>
+      <select name="effect" id="effect" class="form-control">
+        <option value="fade">Fade</option>
+        <option value="zoom">Zoom In</option>
+        <option value="slide">Slide</option>
+        <!-- Add more effects here -->
+      </select>
+    </div>
+
+    <div class="card-footer mt-3">
+      <button type="submit" class="btn btn-primary">Submit</button>
+    </div>
+  </div>
+</form>

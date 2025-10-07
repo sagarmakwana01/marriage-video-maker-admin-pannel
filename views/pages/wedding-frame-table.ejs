@@ -1,0 +1,174 @@
+<section class="content mt-3 ">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="d-flex justify-content-between align-items-center" style="padding: .75rem 1.25rem;
+    margin-bottom: 0;
+    background-color: rgba(0, 0, 0, .03);
+    border-bottom: 1px solid rgba(0, 0, 0, .125);
+">
+                        <h3>Wedding Frame table</h3>
+                        <button id="delete-selected" class="btn btn-danger">Delete Selected</button>
+                    </div>
+
+                    <!-- /.card-header -->
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table id="example" class="display nowrap" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Image</th>
+                                        <th>Action</th>
+                                        <th class="no-sort"> <input type="checkbox" id="select-all"
+                                                style="width: 20px; height: 20px;"></th> <!-- Master checkbox -->
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% frames.forEach((f,i)=> { %>
+                                        <tr data-row-id="<%= f.id %>">
+
+                                            <td>
+                                                <%= i + 1 %>
+                                            </td>
+
+                                            <td>
+                                                <img src="/wedding-frames/<%= f.weddingFrameImage %>" alt="Frame Image"
+                                                    width="100">
+                                            </td>
+                                            <td>
+                                                <i class='fas fa-trash-alt delete-btn'
+                                                    style="color:red; cursor:pointer;" data-id="<%= f.id %>"></i>
+                                            </td>
+                                            <td><input type="checkbox" class="select-frame"
+                                                    style="width: 20px; height: 20px;" value="<%= f.id %>"></td>
+                                        </tr>
+                                        <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        let deleteFrameId = null; // Store the frame ID to delete
+        let deleteRow = null; // Store the row to remove
+
+        // Event delegation for dynamically added elements
+        $(document).on('click', '.delete-btn', function () {
+            deleteFrameId = $(this).data('id'); // Get frame ID
+            deleteRow = $(this).closest('tr'); // Get row reference
+
+            // Update modal content dynamically
+            $('#logoutModalLabel').text('Confirm Deletion');
+            $('.modal-body').text('Are you sure you want to delete this frame?');
+            $('#confirmLogout').text('Yes, Delete').removeClass('btn-secondary').addClass('btn-danger');
+
+            // Show modal
+            $('#logoutModal').modal('show');
+        });
+
+        // Handle delete confirmation
+        $('#confirmLogout').off('click').on('click', function () {
+            if (deleteFrameId) {
+                $.ajax({
+                    url: `/delete/${deleteFrameId}`,
+                    type: 'DELETE',
+                    success: function (response) {
+                        if (response.success) {
+                            deleteRow.remove(); // Remove row from table
+                            $('#logoutModal').modal('hide'); // Close modal
+                            window.location.reload(); // Refresh page
+                        } else {
+                            console.error('Error:', response.message);
+                        }
+                    },
+                    error: function () {
+                        console.error('Failed to delete frame.');
+                    }
+                });
+            }
+        });
+    });
+
+
+</script>
+<script>
+    $(document).ready(function () {
+        let selectedIds = [];
+
+        // Select/Deselect all checkboxes
+        $('#select-all').on('change', function () {
+            $('.select-frame').prop('checked', this.checked);
+        });
+
+        // When Delete Selected button is clicked
+        $('#delete-selected').on('click', function () {
+            selectedIds = $('.select-frame:checked').map(function () {
+                return parseInt($(this).val());
+            }).get();
+
+            if (selectedIds.length === 0) {
+                // If none selected, show info modal
+                $('#frameModalLabel').text('No Selection');
+                $('.modal-body').text('Please select at least one frame to delete.');
+                $('#confirmFrameDelete').hide(); // hide delete button
+            } else {
+                // Show confirmation modal
+                $('#frameModalLabel').text('Confirm Deletion');
+                $('.modal-body').text('Are you sure you want to delete selected frames?');
+                $('#confirmFrameDelete').text('Yes, Delete').removeClass('btn-secondary').addClass('btn-danger').show();
+            }
+
+            // Show modal in both cases
+            $('#frameModal').modal('show');
+        });
+
+        // Confirm bulk delete
+        $('#confirmFrameDelete').off('click').on('click', function () {
+            if (selectedIds.length === 0) return;
+
+            $.ajax({
+                url: '/delete-multiple-frames',
+                type: 'DELETE',
+                contentType: 'application/json',
+                data: JSON.stringify({ ids: selectedIds }),
+                success: function (response) {
+                    if (response.success) {
+                        // selectedIds.forEach(id => {
+                        //     $(`tr[data-row-id="${id}"]`).remove();
+                        // });
+
+                        $('#frameModal').modal('hide'); // Close modal
+                        location.reload()
+                        // Optionally reset checkbox
+                        $('#select-all').prop('checked', false);
+                    } else {
+                        $('#frameModalLabel').text('Error');
+                        $('.modal-body').text('Deletion failed: ' + response.message);
+                        $('#confirmFrameDelete').hide();
+                    }
+                },
+                error: function () {
+                    $('#frameModalLabel').text('Error');
+                    $('.modal-body').text('An error occurred while deleting frames.');
+                    $('#confirmFrameDelete').hide();
+                }
+            });
+        });
+
+        // Reset modal buttons on close
+        $('#frameModal').on('hidden.bs.modal', function () {
+            $('#confirmFrameDelete').show().removeClass('btn-danger').addClass('btn-secondary').text('Yes');
+        });
+    });
+</script>

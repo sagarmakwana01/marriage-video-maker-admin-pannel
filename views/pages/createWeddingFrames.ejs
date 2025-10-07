@@ -1,0 +1,76 @@
+<section class="content">
+    <div class="container-fluid">
+        <div col-md-6>
+            <div class="card card-primary">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Select Wedding Frame</h3>
+                </div>
+                <div class="mt-0 ">
+                    <!-- <% if (message) { %>
+                        <div class="alert <%= message.type === 'success' ? 'alert-success' : 'alert-danger' %> alert-dismissible">
+                            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                            <%= message.message %>
+                        </div>
+                    <% } %> -->
+                </div>
+                <!-- /.card-header -->
+                <!-- form start -->
+                <form enctype="multipart/form-data" id="form-upload">
+                    <div class="card-body">
+                        <div class="form-group">
+                            <!-- <label for="multiplefileupload" class="form-label">Frame Image</label> -->
+                            <input id="multiplefileupload" name="weddingFrameImage" type="file" accept=".jpg,.gif,.png,.svg" multiple autocomplete="off">
+                        </div>
+            
+                        <div class="card-footer mt-3">
+                            <button type="submit" class="btn btn-primary">Submit</button>
+                        </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- /.container-fluid -->
+</section>
+<script>
+  document.getElementById('form-upload').addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    const formData = new FormData(this);
+    fetch('/wedding-frame', {
+      method: 'POST',
+      body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const messageContainer = document.querySelector('.mt-0');
+
+           messageContainer.innerHTML = `
+          <div class="alert alert-success alert-dismissible fade show" role="alert">
+            ${data.message}
+          </div>
+        `;
+             setTimeout(() => {
+          messageContainer.innerHTML = '';
+        }, 3000);
+        // alert('Frames created successfully');
+        document.getElementById('form-upload').reset()
+      } else {
+           messageContainer.innerHTML = `
+          <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            ${data.message}
+          </div>
+        `;
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('An error occurred. Please try again.');
+    });
+  });
+</script>
+<!-- mysqldump -u root -p baby@123 babyframe > /opt/bitnami/apache/htdocs/babyframe_database_backup.sql
+c:\Users\ICON29\Downloads -->
+<!-- sudo /opt/bitnami/ctlscript.sh restart
+mysqldump -u root -p babyframe >/opt/bitnami/apache/htdocs/babyframe_database_backup.sql -->
