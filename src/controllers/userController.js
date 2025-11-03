@@ -354,7 +354,7 @@ exports.updateUserProfile = async (req, res) => {
         if (!userExists) {
             req.app.get('logger')?.error('Error user not found');
             return res.status(404).json({ message: "User not found" });
-        }
+        }n
 
         // Update user in the database
 
@@ -378,6 +378,6 @@ exports.updateUserProfile = async (req, res) => {
 };
 
 
-
 // INSERT INTO users ( name, username, password, role,user_verify,block)
 // VALUES ( 'nathan freeman', 'nathan.freeman9401@gmail.com', 'U2FsdGVkX1+/c+LYRud2kVR1vPmc/F3E4iBkV55NS0w=', 'admin', 'Yes','No');
+

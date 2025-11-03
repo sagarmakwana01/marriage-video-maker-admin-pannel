@@ -361,7 +361,7 @@ exports.deleteGif = async (req, res) => {
             req.app.get('logger')?.error('Error gif not found');
             return res.status(404).json({ success: false, message: 'gif not found' });
         }
-
+ 
         // Delete the image from the uploads folder
         const imagePath = path.join(__dirname, '../../public/wedding-gif', gif.weddingGif);
         console.log('Attempting to delete:', imagePath); // Debugging log
